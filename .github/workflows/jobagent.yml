@@ -1,0 +1,31 @@
+# Optional: run Job Agent on a schedule in YOUR OWN PRIVATE repo.
+# Do not enable this on a public repo - it commits your shortlist and data.
+name: jobagent
+on:
+  schedule:
+    - cron: "0 16,22 * * *"   # about noon and 6pm US Eastern
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stop if this repo is public
+        run: |
+          if [ "${{ github.event.repository.private }}" != "true" ]; then
+            echo "This repo is public. Make it private before scheduling Job Agent."; exit 1
+          fi
+      - run: python finder.py detect
+      - run: python finder.py poll
+      - name: Save results
+        run: |
+          git config user.name "jobagent-bot"
+          git config user.email "jobagent-bot@users.noreply.github.com"
+          git add -f data/open_matches.csv data/applied.csv watchlist.csv config.json 2>/dev/null || true
+          git commit -m "Job Agent results $(date -u +%F)" || echo "nothing new"
+          git push

@@ -1,0 +1,9 @@
+# Your personal data - never commit
+data/
+profile/*
+!profile/answers.example.md
+config.json
+links.txt
+links.csv
+__pycache__/
+.DS_Store
